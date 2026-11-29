@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Order {{ order.order_number }} Confirmation — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 880px;">
+  <div class="nb-card p-4 p-md-5 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+      <div>
+        <span class="badge bg-success mb-2">{{ order.get_status_display }}</span>
+        <h1 class="h3 fw-bold mb-1">Order {{ order.order_number }}</h1>
+        <p class="text-muted small mb-0">Placed on {{ order.created_at|date:"d M Y, H:i" }}</p>
+      </div>
+      <div class="text-md-end">
+        <div class="small text-muted">Payment Status</div>
+        <span class="badge fs-6 {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'pending_verification' %}bg-warning text-dark{% elif order.payment_status == 'partially_paid' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+          {{ order.get_payment_status_display }}
+        </span>
+      </div>
+    </div>
+
+    {% if order.payment_status == 'pending_verification' %}
+      <div class="alert alert-warning">
+        <i class="bi bi-hourglass-split me-1"></i>
+        Your manual payment reference has been received and is <strong>UNVERIFIED</strong> until our administrator confirms the funds arrived.
+      </div>
+    {% elif order.payment_status == 'unpaid' or order.payment_status == 'failed' %}
+      <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>This order is still awaiting verified payment.</span>
+        <a href="{% url 'store:order_payment' order.order_number %}" class="btn btn-nb-primary btn-sm">Complete Payment</a>
+      </div>
+    {% endif %}
+
+    <div class="row g-3 mb-4 small">
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 bg-light border h-100">
+          <h2 class="h6 fw-bold mb-2">Customer &amp; Delivery</h2>
+          <div><strong>Name:</strong> {{ order.full_name }}</div>
+          <div><strong>Phone:</strong> {{ order.phone_number }}</div>
+          {% if order.email %}<div><strong>Email:</strong> {{ order.email }}</div>{% endif %}
+          <div><strong>Method:</strong> {{ order.get_fulfillment_method_display }}</div>
+          <div><strong>Location:</strong> {{ order.delivery_location }}</div>
+          {% if order.order_notes %}<div><strong>Notes:</strong> {{ order.order_notes }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 bg-light border h-100">
+          <h2 class="h6 fw-bold mb-2">Financial Summary</h2>
+          <div class="d-flex justify-content-between"><span>Subtotal:</span><span>MWK {{ order.subtotal|floatformat:0|intcomma }}</span></div>
+          <div class="d-flex justify-content-between">
+            <span>Delivery Fee:</span>
+            <span>{% if order.delivery_fee_confirmed %}MWK {{ order.delivery_fee|floatformat:0|intcomma }}{% else %}To be confirmed{% endif %}</span>
+          </div>
+          <div class="d-flex justify-content-between fw-bold border-top mt-2 pt-2"><span>Total:</span><span>MWK {{ order.total_amount|floatformat:0|intcomma }}</span></div>
+          <div class="d-flex justify-content-between text-success fw-bold"><span>Verified Paid:</span><span>MWK {{ order.amount_paid|floatformat:0|intcomma }}</span></div>
+          <div class="d-flex justify-content-between text-muted"><span>Remaining Balance:</span><span>MWK {{ order.remaining_balance|floatformat:0|intcomma }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="h6 fw-bold mb-2">Items Ordered</h2>
+    <div class="table-responsive mb-4">
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Availability</th>
+            <th class="text-center">Qty</th>
+            <th class="text-end">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ item.product_name }}</div>
+                <small class="text-muted">Est. delivery: {{ item.estimated_delivery_snapshot }}</small>
+              </td>
+              <td><span class="badge bg-light text-dark border">{{ item.availability_snapshot }}</span></td>
+              <td class="text-center">{{ item.quantity }}</td>
+              <td class="text-end fw-semibold">MWK {{ item.line_total|floatformat:0|intcomma }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'store:order_track' %}?order_number={{ order.order_number }}&phone_number={{ order.phone_number|urlencode }}" class="btn btn-nb-primary">
+        <i class="bi bi-truck"></i> Track Order Status
+      </a>
+      <a href="{% url 'store:product_list' %}" class="btn btn-outline-secondary">Continue Shopping</a>
+      {% if store_settings.clean_whatsapp_digits %}
+        <a href="https://wa.me/{{ store_settings.clean_whatsapp_digits }}?text=Hello%20NEWAME%20Bazaar%2C%20regarding%20order%20{{ order.order_number }}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+          <i class="bi bi-whatsapp"></i> WhatsApp Support
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

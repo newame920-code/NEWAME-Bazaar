@@ -1,0 +1,35 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Customer Info Pages — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Customer Trust &amp; Policy Pages</h1>
+
+<div class="nb-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Slug</th>
+          <th>Last Updated</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for page in pages %}
+          <tr>
+            <td class="fw-bold">{{ page.title }}</td>
+            <td class="small"><code>/info/{{ page.slug }}/</code></td>
+            <td class="small text-muted">{{ page.updated_at|date:"d M Y, H:i" }}</td>
+            <td class="text-end">
+              <a href="{{ page.get_absolute_url }}" target="_blank" class="btn btn-outline-secondary btn-sm">View</a>
+              <a href="{% url 'dashboard:page_edit' page.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} Product — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">{% if is_edit %}Edit Product: {{ product.name }}{% else %}Add New Product{% endif %}</h1>
+  <a href="{% url 'dashboard:product_list' %}" class="btn btn-outline-secondary btn-sm">Back to Products</a>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% if form.errors or formset.errors %}
+    <div class="alert alert-danger">Please check the errors highlighted below.</div>
+  {% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="nb-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Product Details</h2>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label fw-semibold small">Product Name *</label>
+            {{ form.name }}
+            {{ form.name.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Category *</label>
+            {{ form.category }}
+            {{ form.category.errors }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Description *</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Selling Price (MWK) *</label>
+            {{ form.selling_price }}
+            {{ form.selling_price.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Original Price (Optional Discount)</label>
+            {{ form.original_price }}
+            {{ form.original_price.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold small">Stock Quantity</label>
+            {{ form.stock_quantity }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Availability *</label>
+            {{ form.availability }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small">Estimated Delivery Period *</label>
+            {{ form.estimated_delivery_period }}
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold small">Main Product Image</label>
+            {{ form.main_image }}
+            {{ form.main_image.errors }}
+          </div>
+          <div class="col-12 d-flex flex-wrap gap-4 pt-2">
+            <label class="form-check-label">{{ form.is_active }} Published (Visible)</label>
+            <label class="form-check-label">{{ form.is_featured }} Featured</label>
+            <label class="form-check-label">{{ form.is_new_arrival }} New Arrival</label>
+            <label class="form-check-label">{{ form.is_trending }} Trending</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Gallery Pictures -->
+      <div class="nb-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">Additional Pictures</h2>
+        {{ formset.management_form }}
+        {% for f in formset %}
+          <div class="row g-2 align-items-center mb-2 pb-2 border-bottom">
+            {{ f.id }}
+            <div class="col-md-5">{{ f.image }}</div>
+            <div class="col-md-4">{{ f.caption }}</div>
+            <div class="col-md-2">{{ f.display_order }}</div>
+            <div class="col-md-1">{% if f.instance.pk %}<label class="small text-danger">{{ f.DELETE }} Del</label>{% endif %}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <!-- Admin-Only Cost & Profit Section -->
+      <div class="nb-card p-4 mb-4 border-success">
+        <span class="badge bg-dark mb-2">Admin-Only (Hidden from Customers)</span>
+        <h2 class="h5 fw-bold mb-3">Cost &amp; Profit Calculator</h2>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Supplier Cost (MWK)</label>
+          {{ form.supplier_cost }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Shipping Cost (MWK)</label>
+          {{ form.shipping_cost }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold small">Customs / Other Costs (MWK)</label>
+          {{ form.customs_other_cost }}
+        </div>
+
+        <div class="p-3 rounded-3 bg-light border small">
+          <div class="d-flex justify-content-between mb-1">
+            <span>Total Landed Cost:</span>
+            <strong id="calc-landed-cost">MWK 0</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span>Estimated Profit:</span>
+            <strong id="calc-profit" class="text-success">MWK 0</strong>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span>Profit Margin:</span>
+            <strong id="calc-margin">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Pre-Order Deposit Override -->
+      <div class="nb-card p-4 mb-4">
+        <h2 class="h6 fw-bold mb-2">Pre-Order Deposit Override (Optional)</h2>
+        <div class="form-check mb-2">
+          {{ form.allow_deposit_override }}
+          <label class="form-check-label small" for="{{ form.allow_deposit_override.id_for_label }}">Use custom deposit for this product</label>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Deposit Type</label>
+          {{ form.deposit_type }}
+        </div>
+        <div>
+          <label class="form-label small">Deposit Value (% or MWK)</label>
+          {{ form.deposit_value }}
+        </div>
+      </div>
+
+      <div class="d-grid">
+        <button type="submit" class="btn btn-nb-primary btn-lg">Save Product</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const sellInput = document.getElementById("id_selling_price");
+  const supInput = document.getElementById("id_supplier_cost");
+  const shipInput = document.getElementById("id_shipping_cost");
+  const custInput = document.getElementById("id_customs_other_cost");
+
+  const landedEl = document.getElementById("calc-landed-cost");
+  const profitEl = document.getElementById("calc-profit");
+  const marginEl = document.getElementById("calc-margin");
+
+  function recalc() {
+    const sell = parseFloat(sellInput?.value || 0) || 0;
+    const sup = parseFloat(supInput?.value || 0) || 0;
+    const ship = parseFloat(shipInput?.value || 0) || 0;
+    const cust = parseFloat(custInput?.value || 0) || 0;
+    const landed = sup + ship + cust;
+    const profit = sell - landed;
+    const margin = sell > 0 ? (profit / sell) * 100 : 0;
+
+    landedEl.textContent = "MWK " + landed.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    profitEl.textContent = "MWK " + profit.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    profitEl.className = profit >= 0 ? "text-success" : "text-danger";
+    marginEl.textContent = margin.toFixed(1) + "%";
+  }
+
+  [sellInput, supInput, shipInput, custInput].forEach((el) => {
+    if (el) el.addEventListener("input", recalc);
+  });
+  recalc();
+});
+</script>
+{% endblock %}

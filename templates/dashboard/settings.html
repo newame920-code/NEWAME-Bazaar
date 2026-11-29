@@ -1,0 +1,70 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Store & Payment Settings — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Store &amp; Payment Settings</h1>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <form method="post" class="nb-card p-4">
+      {% csrf_token %}
+      <h2 class="h5 fw-bold mb-3">Business &amp; Contact Information</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6"><label class="form-label small fw-semibold">Business Name</label>{{ form.business_name }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Tagline</label>{{ form.tagline }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Location</label>{{ form.location }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">WhatsApp Number (digits only, e.g. 265...)</label>{{ form.whatsapp_number }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Contact Email</label>{{ form.contact_email }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Facebook URL</label>{{ form.facebook_url }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Instagram URL</label>{{ form.instagram_url }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">TikTok URL</label>{{ form.tiktok_url }}</div>
+      </div>
+
+      <h2 class="h5 fw-bold mb-3">Delivery &amp; Pre-Order Deposit Policy</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6"><label class="form-label small fw-semibold">Delivery Fee Mode</label>{{ form.delivery_fee_mode }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Default Fixed Delivery Fee (MWK)</label>{{ form.default_delivery_fee }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">Delivery Fee Explanation</label>{{ form.delivery_fee_note }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">Blantyre Collection Instructions</label>{{ form.collection_instructions }}</div>
+        <div class="col-12"><label class="form-check-label fw-semibold">{{ form.preorder_deposit_enabled }} Allow Pre-Order Deposit Option</label></div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Deposit Type</label>{{ form.preorder_deposit_type }}</div>
+        <div class="col-md-6"><label class="form-label small fw-semibold">Deposit Amount / Percentage</label>{{ form.preorder_deposit_value }}</div>
+      </div>
+
+      <h2 class="h5 fw-bold mb-3">Manual Payment Fallback Instructions</h2>
+      <div class="mb-3"><label class="form-check-label fw-semibold">{{ form.manual_payment_enabled }} Enable Manual Payment Fallback</label></div>
+      <div class="row g-3 mb-4">
+        <div class="col-12"><label class="form-label small fw-semibold">Airtel Money Payment Details</label>{{ form.airtel_money_instructions }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">TNM Mpamba Payment Details</label>{{ form.tnm_mpamba_instructions }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">Bank Transfer Details</label>{{ form.bank_transfer_instructions }}</div>
+        <div class="col-12"><label class="form-label small fw-semibold">Customer Manual Payment Note</label>{{ form.manual_payment_note }}</div>
+      </div>
+
+      <button type="submit" class="btn btn-nb-primary btn-lg px-4">Save Settings</button>
+    </form>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="nb-card p-4">
+      <h2 class="h5 fw-bold mb-2">PayChangu Gateway (Env Vars)</h2>
+      <p class="small text-muted">For security, PayChangu secret keys are loaded from environment variables, never stored in the database.</p>
+      <ul class="list-group list-group-flush small mb-3">
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span>API Key:</span>
+          <span>{% if paychangu_config.has_api_key %}Set{% else %}Not set{% endif %}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span>Secret Key:</span>
+          <span>{% if paychangu_config.has_secret_key %}Set{% else %}Missing{% endif %}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between px-0">
+          <span>Mode:</span>
+          <span>{{ paychangu_config.mode|upper }}</span>
+        </li>
+      </ul>
+      <a href="{% url 'store:payment_setup_info' %}" class="btn btn-outline-primary btn-sm w-100">View Setup Guide</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

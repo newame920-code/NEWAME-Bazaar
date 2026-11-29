@@ -1,0 +1,62 @@
+{% load humanize %}
+<div class="nb-product-card">
+  <a href="{{ product.get_absolute_url }}" class="nb-product-thumb text-decoration-none">
+    {% if product.main_image %}
+      <img src="{{ product.main_image.url }}" alt="{{ product.name }}" loading="lazy">
+    {% else %}
+      <div class="nb-product-placeholder">
+        <i class="bi bi-box-seam"></i>
+        <span class="fs-6 mt-1">NEWAME Bazaar</span>
+      </div>
+    {% endif %}
+
+    {% if product.has_discount %}
+      <span class="position-absolute top-0 start-0 m-2 badge bg-danger">
+        -{{ product.discount_percentage }}% OFF
+      </span>
+    {% endif %}
+
+    {% if product.availability == 'in_malawi' %}
+      <span class="position-absolute bottom-0 start-0 m-2 badge badge-in-malawi">Available in Malawi</span>
+    {% elif product.availability == 'pre_order' %}
+      <span class="position-absolute bottom-0 start-0 m-2 badge badge-pre-order">Pre-order / importing</span>
+    {% else %}
+      <span class="position-absolute bottom-0 start-0 m-2 badge badge-out-stock">Out of stock</span>
+    {% endif %}
+  </a>
+
+  <div class="p-3 d-flex flex-column flex-grow-1">
+    <div class="small text-muted mb-1">{{ product.category.name }}</div>
+    <h3 class="h6 fw-bold mb-2">
+      <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark stretched-link-ignore">
+        {{ product.name|truncatechars:56 }}
+      </a>
+    </h3>
+
+    <div class="mt-auto">
+      <div class="d-flex align-items-baseline gap-2 flex-wrap mb-1">
+        <span class="nb-price-now">MWK {{ product.selling_price|floatformat:0|intcomma }}</span>
+        {% if product.has_discount %}
+          <span class="nb-price-was">MWK {{ product.original_price|floatformat:0|intcomma }}</span>
+        {% endif %}
+      </div>
+      <div class="small text-muted mb-3">
+        <i class="bi bi-clock me-1"></i>{{ product.estimated_delivery_period }}
+      </div>
+
+      <div class="d-grid gap-2">
+        {% if product.is_purchasable %}
+          <form action="{% url 'store:cart_add' product.id %}" method="post" class="d-grid">
+            {% csrf_token %}
+            <input type="hidden" name="quantity" value="1">
+            <button type="submit" class="btn btn-nb-primary btn-sm">
+              <i class="bi bi-cart-plus"></i> Add to Cart
+            </button>
+          </form>
+        {% else %}
+          <a href="{{ product.get_absolute_url }}" class="btn btn-outline-secondary btn-sm">View Details</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>

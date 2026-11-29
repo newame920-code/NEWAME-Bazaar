@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 820px;">
+  <div class="nb-card p-4 p-md-5">
+    <h1 class="h2 fw-bold mb-2">{{ page.title }}</h1>
+    {% if page.summary %}
+      <p class="lead text-muted mb-4">{{ page.summary }}</p>
+    {% endif %}
+    <div class="text-body lh-lg">{{ page.content|linebreaks }}</div>
+
+    {% if page.slug == 'contact' %}
+      <hr class="my-4">
+      <h2 class="h5 fw-bold mb-3">Quick Contact Options</h2>
+      <div class="d-flex flex-wrap gap-2">
+        {% if store_settings.clean_whatsapp_digits %}
+          <a href="https://wa.me/{{ store_settings.clean_whatsapp_digits }}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+            <i class="bi bi-whatsapp"></i> Chat on WhatsApp
+          </a>
+        {% endif %}
+        {% if store_settings.contact_email %}
+          <a href="mailto:{{ store_settings.contact_email }}" class="btn btn-outline-dark">
+            <i class="bi bi-envelope"></i> {{ store_settings.contact_email }}
+          </a>
+        {% endif %}
+        <a href="{% url 'store:order_track' %}" class="btn btn-nb-primary">
+          <i class="bi bi-truck"></i> Track an Order
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

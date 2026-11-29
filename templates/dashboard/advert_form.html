@@ -1,0 +1,64 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}{% if is_edit %}Edit{% else %}Create{% endif %} Advertisement — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">{% if is_edit %}Edit Advertisement{% else %}Create Advertisement{% endif %}</h1>
+  <a href="{% url 'dashboard:advert_list' %}" class="btn btn-outline-secondary btn-sm">Back to Adverts</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="nb-card p-4" style="max-width: 760px;">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-8">
+      <label class="form-label fw-semibold small">Title *</label>
+      {{ form.title }}
+    </div>
+    <div class="col-md-4">
+      <label class="form-label fw-semibold small">Badge Text</label>
+      {{ form.badge_text }}
+    </div>
+    <div class="col-12">
+      <label class="form-label fw-semibold small">Subtitle</label>
+      {{ form.subtitle }}
+    </div>
+    <div class="col-12">
+      <label class="form-label fw-semibold small">Description</label>
+      {{ form.description }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold small">Banner Picture</label>
+      {{ form.image }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold small">Linked Product (Optional)</label>
+      {{ form.linked_product }}
+    </div>
+    <div class="col-md-6">
+      <label class="form-label fw-semibold small">Custom URL (if no linked product)</label>
+      {{ form.custom_url }}
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small">Button Text</label>
+      {{ form.cta_text }}
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small">Expiry Date</label>
+      {{ form.expiry_date }}
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small">Sort Order</label>
+      {{ form.display_order }}
+    </div>
+    <div class="col-md-9 d-flex align-items-end gap-4">
+      <label class="form-check-label">{{ form.is_featured_homepage }} Feature on Homepage</label>
+      <label class="form-check-label">{{ form.is_active }} Active</label>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <button type="submit" class="btn btn-nb-primary px-4">Save Advertisement</button>
+  </div>
+</form>
+{% endblock %}

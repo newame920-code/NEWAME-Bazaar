@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: newame-bazaar
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: PAYCHANGU_MODE
+        value: "test"
+      - key: PAYCHANGU_ENABLED_METHODS
+        value: "airtel_money,tnm_mpamba,bank_transfer,card"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: newame-bazaar-db
+          property: connectionString
+
+databases:
+  - name: newame-bazaar-db
+    plan: free

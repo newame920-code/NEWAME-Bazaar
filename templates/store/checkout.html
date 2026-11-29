@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Checkout — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1 class="h3 fw-bold mb-4">Checkout</h1>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <form method="post" class="nb-card p-4" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <h2 class="h5 fw-bold mb-3">1. Customer Information</h2>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="{{ form.full_name.id_for_label }}" class="form-label fw-semibold">Full Name *</label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.phone_number.id_for_label }}" class="form-label fw-semibold">Phone Number *</label>
+            {{ form.phone_number }}
+            {% if form.phone_number.errors %}<div class="text-danger small mt-1">{{ form.phone_number.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label for="{{ form.email.id_for_label }}" class="form-label fw-semibold">Email (Optional)</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <h2 class="h5 fw-bold mb-3">2. Delivery or Collection</h2>
+        <div class="mb-3">
+          <div class="row g-2">
+            {% for choice in form.fulfillment_method %}
+              <div class="col-sm-6">
+                <label class="border rounded-3 p-3 d-flex align-items-center gap-2 w-100 cursor-pointer bg-light">
+                  {{ choice.tag }}
+                  <span class="fw-semibold">{{ choice.choice_label }}</span>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="form-text mt-2">{{ store_settings.collection_instructions }}</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="{{ form.delivery_location.id_for_label }}" class="form-label fw-semibold">Delivery Location / Area *</label>
+          {{ form.delivery_location }}
+          {% if form.delivery_location.errors %}<div class="text-danger small mt-1">{{ form.delivery_location.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="mb-4">
+          <label for="{{ form.order_notes.id_for_label }}" class="form-label fw-semibold">Order Notes (Optional)</label>
+          {{ form.order_notes }}
+        </div>
+
+        {% if cart_summary.has_preorder %}
+          <div class="alert alert-warning border-warning mb-4">
+            <h2 class="h6 fw-bold mb-1"><i class="bi bi-airplane me-1"></i>Pre-Order Import Terms</h2>
+            <ul class="small mb-2 ps-3">
+              <li>One or more items in your cart are <strong>not currently in Malawi</strong>.</li>
+              <li>Delivery time shown is an <strong>estimate</strong>; international shipping can cause delays.</li>
+              <li>Your order must be confirmed before purchase from the overseas supplier.</li>
+            </ul>
+            {% if cart_summary.preorder_deposit_enabled %}
+              <div class="mt-3 pt-2 border-top border-warning-subtle">
+                <label class="form-label fw-bold small mb-2">Choose Pre-Order Payment Option:</label>
+                <div class="d-flex flex-column gap-2">
+                  <label class="border rounded-3 p-2 bg-white d-flex align-items-center justify-content-between">
+                    <span>
+                      <input type="radio" name="payment_plan" value="full" class="form-check-input me-2" checked>
+                      <strong>Pay Full Amount Now</strong>
+                    </span>
+                    <span class="fw-bold text-success">MWK {{ cart_summary.total|floatformat:0|intcomma }}</span>
+                  </label>
+                  <label class="border rounded-3 p-2 bg-white d-flex align-items-center justify-content-between">
+                    <span>
+                      <input type="radio" name="payment_plan" value="deposit" class="form-check-input me-2">
+                      <strong>Pay Pre-Order Deposit Now</strong>
+                      <small class="d-block text-muted ms-4">Remaining balance (MWK {{ cart_summary.balance_later|floatformat:0|intcomma }}) paid later</small>
+                    </span>
+                    <span class="fw-bold text-success">MWK {{ cart_summary.deposit_due_now|floatformat:0|intcomma }}</span>
+                  </label>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-nb-primary btn-lg">
+            Place Order &amp; Continue to Payment <i class="bi bi-arrow-right"></i>
+          </button>
+          {% if whatsapp_checkout_url %}
+            <a href="{{ whatsapp_checkout_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+              <i class="bi bi-whatsapp"></i> Need Help? Chat on WhatsApp
+            </a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="nb-card p-4">
+        <h2 class="h5 fw-bold mb-3">Order Summary</h2>
+        {% for item in cart_summary.items %}
+          <div class="d-flex justify-content-between align-items-start py-2 border-bottom small">
+            <div>
+              <div class="fw-semibold">{{ item.quantity }} &times; {{ item.product.name }}</div>
+              <div class="text-muted">{{ item.product.get_availability_display }} &bull; {{ item.product.estimated_delivery_period }}</div>
+            </div>
+            <div class="fw-bold">MWK {{ item.line_total|floatformat:0|intcomma }}</div>
+          </div>
+        {% endfor %}
+
+        <div class="d-flex justify-content-between mt-3 mb-2">
+          <span class="text-muted">Product Subtotal ({{ cart_summary.item_count }} items)</span>
+          <span class="fw-semibold">MWK {{ cart_summary.subtotal|floatformat:0|intcomma }}</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Delivery Fee</span>
+          {% if cart_summary.delivery_fee_confirmed %}
+            <span class="fw-semibold">MWK {{ cart_summary.delivery_fee|floatformat:0|intcomma }}</span>
+          {% else %}
+            <span class="badge bg-secondary-subtle text-dark">To be confirmed</span>
+          {% endif %}
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between fs-5 fw-bold">
+          <span>Order Total</span>
+          <span class="text-success">MWK {{ cart_summary.total|floatformat:0|intcomma }}</span>
+        </div>
+        {% if not cart_summary.delivery_fee_confirmed %}
+          <p class="small text-muted mt-2 mb-0">
+            <i class="bi bi-info-circle me-1"></i>{{ store_settings.delivery_fee_note }}
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

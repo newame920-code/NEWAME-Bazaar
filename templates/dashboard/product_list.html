@@ -1,0 +1,79 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load humanize %}
+
+{% block title %}Products & Profit — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 fw-bold mb-0">Products &amp; Private Profit Tracking</h1>
+  <a href="{% url 'dashboard:product_create' %}" class="btn btn-nb-primary"><i class="bi bi-plus-lg"></i> Add Product</a>
+</div>
+
+<form method="get" class="mb-3 d-flex gap-2" style="max-width: 420px;">
+  <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search products...">
+  <button type="submit" class="btn btn-outline-success">Search</button>
+</form>
+
+<div class="nb-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Availability</th>
+          <th>Selling Price</th>
+          <th>Landed Cost</th>
+          <th>Est. Profit (Margin)</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                {% if p.main_image %}
+                  <img src="{{ p.main_image.url }}" alt="{{ p.name }}" class="rounded" style="width: 44px; height: 44px; object-fit: cover;">
+                {% endif %}
+                <div>
+                  <div class="fw-bold">{{ p.name }}</div>
+                  <div class="small text-muted">
+                    {% if p.is_featured %}<span class="badge bg-warning text-dark">Featured</span>{% endif %}
+                    {% if p.is_new_arrival %}<span class="badge bg-info text-dark">New</span>{% endif %}
+                    {% if p.is_trending %}<span class="badge bg-primary">Trending</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="small">{{ p.category.name }}</td>
+            <td class="small">{{ p.get_availability_display }}</td>
+            <td class="fw-bold">MWK {{ p.selling_price|floatformat:0|intcomma }}</td>
+            <td class="small text-muted">MWK {{ p.total_landed_cost|floatformat:0|intcomma }}</td>
+            <td class="small fw-semibold {% if p.estimated_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+              MWK {{ p.estimated_profit|floatformat:0|intcomma }} ({{ p.estimated_profit_margin }}%)
+            </td>
+            <td>
+              {% if p.is_active %}
+                <span class="badge bg-success-subtle text-success">Active</span>
+              {% else %}
+                <span class="badge bg-secondary">Hidden</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'dashboard:product_edit' p.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
+              <form action="{% url 'dashboard:product_delete' p.pk %}" method="post" class="d-inline" onsubmit="return confirm('Delete this product?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No products found. Click "Add Product" to create your first product.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Offline — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center" style="max-width: 560px;">
+  <div class="nb-card p-5">
+    <i class="bi bi-wifi-off display-2 text-muted mb-3 d-block"></i>
+    <h1 class="h4 fw-bold mb-2">You appear to be offline</h1>
+    <p class="text-muted small mb-4">Please check your mobile data or Wi-Fi connection and try again to browse NEWAME Bazaar.</p>
+    <a href="/" class="btn btn-nb-primary">Retry</a>
+  </div>
+</div>
+{% endblock %}

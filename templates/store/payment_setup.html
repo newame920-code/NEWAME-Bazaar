@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}PayChangu Payment Setup — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 820px;">
+  <div class="nb-card p-4 p-md-5">
+    <span class="badge bg-warning text-dark mb-2">Payment Gateway Status</span>
+    <h1 class="h3 fw-bold mb-3">
+      {% if paychangu_config.is_configured %}
+        PayChangu Gateway is Configured ({{ paychangu_config.mode|upper }} Mode)
+      {% else %}
+        Payment Gateway Not Yet Configured
+      {% endif %}
+    </h1>
+
+    {% if not paychangu_config.is_configured %}
+      <div class="alert alert-warning">
+        <strong>Notice:</strong> Online PayChangu payments are currently inactive because the gateway secret key has not been set in environment variables. Customers can still place orders and use manual payment verification when enabled.
+      </div>
+    {% else %}
+      <div class="alert alert-success">
+        PayChangu credentials are detected in the server environment. Mode: <strong>{{ paychangu_config.mode|upper }}</strong>.
+      </div>
+    {% endif %}
+
+    <h2 class="h5 fw-bold mt-4 mb-3">Environment Configuration Checklist</h2>
+    <ul class="list-group mb-4">
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><code>PAYCHANGU_API_KEY</code> (Public Key)</span>
+        {% if paychangu_config.has_api_key %}
+          <span class="badge bg-success">Set</span>
+        {% else %}
+          <span class="badge bg-secondary">Not Set</span>
+        {% endif %}
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><code>PAYCHANGU_SECRET_KEY</code> (Required for API &amp; Verification)</span>
+        {% if paychangu_config.has_secret_key %}
+          <span class="badge bg-success">Set</span>
+        {% else %}
+          <span class="badge bg-danger">Missing</span>
+        {% endif %}
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><code>PAYCHANGU_MODE</code></span>
+        <span class="badge bg-info text-dark">{{ paychangu_config.mode|upper }}</span>
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><code>PAYMENT_CALLBACK_URL</code> (Webhook)</span>
+        {% if paychangu_config.has_callback_url %}
+          <span class="badge bg-success">Configured</span>
+        {% else %}
+          <span class="badge bg-warning text-dark">Using Dynamic Site URL</span>
+        {% endif %}
+      </li>
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <span><code>PAYMENT_RETURN_URL</code> (Redirect Back)</span>
+        {% if paychangu_config.has_return_url %}
+          <span class="badge bg-success">Configured</span>
+        {% else %}
+          <span class="badge bg-warning text-dark">Using Dynamic Site URL</span>
+        {% endif %}
+      </li>
+    </ul>
+
+    <h2 class="h5 fw-bold mb-2">Administrator Instructions</h2>
+    <ol class="small text-muted ps-3 mb-4">
+      <li class="mb-1">Create or log into your merchant account at PayChangu and open <strong>Settings &rarr; API Keys &amp; Webhooks</strong>.</li>
+      <li class="mb-1">Copy your Sandbox/Test keys first (set <code>PAYCHANGU_MODE=test</code>) to verify Airtel Money, TNM Mpamba, Bank Transfer, and Card test transactions.</li>
+      <li class="mb-1">Add <code>PAYCHANGU_API_KEY</code> and <code>PAYCHANGU_SECRET_KEY</code> to your local <code>.env</code> file or your hosting platform's Environment Variables (never commit keys to GitHub).</li>
+      <li class="mb-1">Set your PayChangu Webhook URL to <code>https://your-domain/payments/paychangu/webhook/</code>.</li>
+      <li>Restart the server and test an order in sandbox mode before switching <code>PAYCHANGU_MODE=live</code>.</li>
+    </ol>
+
+    <div class="d-flex gap-2">
+      <a href="{% url 'store:home' %}" class="btn btn-nb-primary">Back to Store</a>
+      <a href="{% url 'dashboard:settings' %}" class="btn btn-outline-secondary">Admin Store Settings</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

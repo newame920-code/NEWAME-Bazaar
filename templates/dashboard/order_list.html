@@ -1,0 +1,75 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load humanize %}
+
+{% block title %}Orders — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Orders</h1>
+
+<form method="get" class="nb-card p-3 mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Order #, customer name, or phone">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Order Status</label>
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Payment Status</label>
+      <select name="payment_status" class="form-select">
+        <option value="">All Payment Statuses</option>
+        {% for val, label in payment_status_choices %}
+          <option value="{{ val }}" {% if payment_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-nb-primary">Filter</button>
+    </div>
+  </div>
+</form>
+
+<div class="nb-card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Order #</th>
+          <th>Customer</th>
+          <th>Location / Method</th>
+          <th>Total (MWK)</th>
+          <th>Verified Paid</th>
+          <th>Payment</th>
+          <th>Order Status</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+          <tr>
+            <td class="fw-bold">{{ order.order_number }}</td>
+            <td class="small">{{ order.full_name }}<br><span class="text-muted">{{ order.phone_number }}</span></td>
+            <td class="small">{{ order.get_fulfillment_method_display }}<br><span class="text-muted">{{ order.delivery_location|truncatechars:30 }}</span></td>
+            <td class="fw-bold">MWK {{ order.total_amount|floatformat:0|intcomma }}</td>
+            <td class="small text-success fw-semibold">MWK {{ order.amount_paid|floatformat:0|intcomma }}</td>
+            <td><span class="badge bg-light text-dark border">{{ order.get_payment_status_display }}</span></td>
+            <td><span class="badge bg-success-subtle text-success">{{ order.get_status_display }}</span></td>
+            <td class="small text-muted">{{ order.created_at|date:"d M Y" }}</td>
+            <td><a href="{% url 'dashboard:order_detail' order.order_number %}" class="btn btn-outline-primary btn-sm">Manage</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9" class="text-center text-muted py-4">No orders match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

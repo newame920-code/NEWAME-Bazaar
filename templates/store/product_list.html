@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Shop Products — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">
+        {% if selected_category %}
+          {{ selected_category.name }}
+        {% elif filter_flag == 'offers' %}
+          Special Offers
+        {% elif filter_flag == 'new' %}
+          New Arrivals
+        {% elif filter_flag == 'trending' %}
+          Trending Products
+        {% else %}
+          All Products
+        {% endif %}
+      </h1>
+      <p class="small text-muted mb-0">{{ products.count }} product{{ products.count|pluralize }} found</p>
+    </div>
+  </div>
+
+  <!-- Category Scroll Chips -->
+  <div class="d-flex gap-2 overflow-auto pb-2 mb-3">
+    <a href="{% url 'store:product_list' %}" class="nb-cat-chip {% if not selected_category %}active{% endif %}">All</a>
+    {% for cat in nav_categories %}
+      <a href="{% url 'store:product_list' %}?category={{ cat.slug }}" class="nb-cat-chip {% if selected_category.id == cat.id %}active{% endif %}">
+        <i class="bi {{ cat.icon }}"></i> {{ cat.name }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <!-- Filter & Sort Bar -->
+  <form method="get" class="nb-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Search</label>
+        <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Keyword...">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small fw-semibold mb-1">Category</label>
+        <select name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in nav_categories %}
+            <option value="{{ cat.slug }}" {% if selected_category.slug == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Availability</label>
+        <select name="availability" class="form-select">
+          <option value="">All</option>
+          <option value="in_malawi" {% if availability == 'in_malawi' %}selected{% endif %}>Available in Malawi</option>
+          <option value="pre_order" {% if availability == 'pre_order' %}selected{% endif %}>Pre-order / importing</option>
+          <option value="out_of_stock" {% if availability == 'out_of_stock' %}selected{% endif %}>Out of stock</option>
+        </select>
+      </div>
+      <div class="col-8 col-md-2">
+        <label class="form-label small fw-semibold mb-1">Sort by</label>
+        <select name="sort" class="form-select">
+          <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Featured</option>
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+          <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+        </select>
+      </div>
+      <div class="col-4 col-md-1 d-grid">
+        <button type="submit" class="btn btn-nb-primary">Go</button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Product Grid -->
+  {% if products %}
+    <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-lg-4">
+      {% for product in products %}
+        <div class="col">{% include "store/includes/product_card.html" %}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="nb-card p-5 text-center">
+      <i class="bi bi-search fs-1 text-muted mb-2 d-block"></i>
+      <h2 class="h5 fw-bold">No products match your search</h2>
+      <p class="text-muted small mb-3">Try clearing your filters or browsing all categories.</p>
+      <a href="{% url 'store:product_list' %}" class="btn btn-nb-primary">Show All Products</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

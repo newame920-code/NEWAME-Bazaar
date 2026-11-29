@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block content %}
+<div class="container">
+  <!-- Hero / Promotional Banner Area -->
+  {% if adverts %}
+    <div id="nbAdvertCarousel" class="carousel slide mb-4" data-bs-ride="carousel">
+      <div class="carousel-inner rounded-4 shadow-sm">
+        {% for ad in adverts %}
+          <div class="carousel-item {% if forloop.first %}active{% endif %}">
+            <div class="nb-advert-card row g-0 align-items-center">
+              <div class="col-md-7 p-4 p-lg-5">
+                {% if ad.badge_text %}
+                  <span class="badge bg-warning text-dark mb-2 px-3 py-2">{{ ad.badge_text }}</span>
+                {% endif %}
+                <h1 class="display-6 fw-bold mb-2">{{ ad.title }}</h1>
+                {% if ad.subtitle %}
+                  <p class="lead mb-2 text-warning fw-semibold">{{ ad.subtitle }}</p>
+                {% endif %}
+                {% if ad.description %}
+                  <p class="mb-4 opacity-90">{{ ad.description }}</p>
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2">
+                  <a href="{{ ad.get_target_url }}" class="btn btn-nb-accent px-4">
+                    {{ ad.cta_text|default:"Shop Now" }} <i class="bi bi-arrow-right"></i>
+                  </a>
+                  {% if store_settings.clean_whatsapp_digits %}
+                    <a href="https://wa.me/{{ store_settings.clean_whatsapp_digits }}" target="_blank" rel="noopener" class="btn btn-whatsapp px-3">
+                      <i class="bi bi-whatsapp"></i> WhatsApp Us
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-md-5">
+                {% if ad.image %}
+                  <img src="{{ ad.image.url }}" class="nb-advert-img" alt="{{ ad.title }}">
+                {% elif ad.linked_product and ad.linked_product.main_image %}
+                  <img src="{{ ad.linked_product.main_image.url }}" class="nb-advert-img" alt="{{ ad.title }}">
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      {% if adverts|length > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#nbAdvertCarousel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#nbAdvertCarousel" data-bs-slide="next">
+          <span class="carousel-control-next-icon"></span>
+        </button>
+      {% endif %}
+    </div>
+  {% else %}
+    <!-- Default Hero Section -->
+    <section class="nb-hero p-4 p-md-5 mb-4 shadow-sm">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <span class="badge bg-warning text-dark fw-bold mb-3 px-3 py-2">
+            <i class="bi bi-geo-alt-fill me-1"></i>{{ store_settings.location }} &bull; MWK Pricing
+          </span>
+          <h1 class="display-5 fw-bold mb-3">{{ store_settings.business_name }}</h1>
+          <p class="fs-5 mb-4 opacity-90">
+            {{ store_settings.tagline }} Shop local ready-to-deliver stock and trusted international pre-orders with mobile money &amp; card payments.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'store:product_list' %}" class="btn btn-nb-accent btn-lg px-4">
+              <i class="bi bi-bag-check"></i> Shop Now
+            </a>
+            {% if store_settings.clean_whatsapp_digits %}
+              <a href="https://wa.me/{{ store_settings.clean_whatsapp_digits }}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg px-4">
+                <i class="bi bi-whatsapp"></i> Chat on WhatsApp
+              </a>
+            {% else %}
+              <a href="{% url 'store:order_track' %}" class="btn btn-outline-light btn-lg px-4">
+                <i class="bi bi-truck"></i> Track Order
+              </a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-lg-4 d-none d-lg-block text-center">
+          <div class="p-4 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25">
+            <i class="bi bi-shield-check display-4 text-warning"></i>
+            <h2 class="h5 fw-bold mt-2">Trusted Malawi Shopping</h2>
+            <p class="small mb-0 opacity-90">Airtel Money, TNM Mpamba, Bank Transfer &amp; Card support with transparent order tracking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Shopping Categories -->
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h4 fw-bold mb-0">Shop by Category</h2>
+      <a href="{% url 'store:product_list' %}" class="btn btn-sm btn-outline-success">View All</a>
+    </div>
+    <div class="row g-2 g-md-3 row-cols-2 row-cols-sm-3 row-cols-md-5">
+      {% for cat in categories %}
+        <div class="col">
+          <a href="{{ cat.get_absolute_url }}" class="nb-cat-grid-card">
+            <span class="nb-cat-icon"><i class="bi {{ cat.icon }}"></i></span>
+            <span class="small fw-bold">{{ cat.name }}</span>
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Featured Products -->
+  <section class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-0">Featured Products</h2>
+        <p class="small text-muted mb-0">Handpicked favorites at NEWAME Bazaar</p>
+      </div>
+      <a href="{% url 'store:product_list' %}?filter=featured" class="btn btn-sm btn-outline-success">See All</a>
+    </div>
+    {% if featured_products %}
+      <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-lg-4">
+        {% for product in featured_products %}
+          <div class="col">{% include "store/includes/product_card.html" %}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="nb-card p-4 text-center text-muted">
+        <i class="bi bi-shop fs-2 text-success d-block mb-2"></i>
+        <p class="mb-2">Products added in the Admin Dashboard will appear here automatically.</p>
+        <a href="{% url 'store:product_list' %}" class="btn btn-nb-primary btn-sm">Browse Catalogue</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Special Offers -->
+  {% if special_offers %}
+    <section class="mb-5">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h4 fw-bold mb-0 text-danger"><i class="bi bi-tag-fill me-1"></i>Special Offers</h2>
+          <p class="small text-muted mb-0">Save more in MWK on discounted products</p>
+        </div>
+        <a href="{% url 'store:product_list' %}?filter=offers" class="btn btn-sm btn-outline-danger">All Offers</a>
+      </div>
+      <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-lg-4">
+        {% for product in special_offers %}
+          <div class="col">{% include "store/includes/product_card.html" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- New Arrivals -->
+  {% if new_arrivals %}
+    <section class="mb-5">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h4 fw-bold mb-0">New Arrivals</h2>
+          <p class="small text-muted mb-0">Freshly added items for Blantyre &amp; Malawi</p>
+        </div>
+        <a href="{% url 'store:product_list' %}?filter=new" class="btn btn-sm btn-outline-success">See New</a>
+      </div>
+      <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-lg-4">
+        {% for product in new_arrivals %}
+          <div class="col">{% include "store/includes/product_card.html" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Trending Products -->
+  {% if trending_products %}
+    <section class="mb-5">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h4 fw-bold mb-0"><i class="bi bi-fire text-warning me-1"></i>Trending Products</h2>
+          <p class="small text-muted mb-0">Popular picks right now</p>
+        </div>
+        <a href="{% url 'store:product_list' %}?filter=trending" class="btn btn-sm btn-outline-success">See Trending</a>
+      </div>
+      <div class="row g-3 row-cols-2 row-cols-md-3 row-cols-lg-4">
+        {% for product in trending_products %}
+          <div class="col">{% include "store/includes/product_card.html" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- How It Works Section -->
+  <section class="nb-card p-4 p-md-5 mb-4">
+    <div class="text-center mb-4">
+      <h2 class="h4 fw-bold">How NEWAME Bazaar Works</h2>
+      <p class="text-muted small mb-0">Simple, transparent shopping from Blantyre to anywhere in Malawi</p>
+    </div>
+    <div class="row g-4 text-center">
+      <div class="col-md-3">
+        <div class="nb-cat-icon mx-auto mb-2"><i class="bi bi-search"></i></div>
+        <h3 class="h6 fw-bold">1. Browse &amp; Choose</h3>
+        <p class="small text-muted mb-0">Pick from items Available in Malawi or Pre-order imports with clear delivery estimates.</p>
+      </div>
+      <div class="col-md-3">
+        <div class="nb-cat-icon mx-auto mb-2"><i class="bi bi-cart-check"></i></div>
+        <h3 class="h6 fw-bold">2. Checkout Easily</h3>
+        <p class="small text-muted mb-0">Enter your name, phone number, and delivery location or choose collection in Blantyre.</p>
+      </div>
+      <div class="col-md-3">
+        <div class="nb-cat-icon mx-auto mb-2"><i class="bi bi-shield-lock"></i></div>
+        <h3 class="h6 fw-bold">3. Pay Securely</h3>
+        <p class="small text-muted mb-0">Pay with Airtel Money, TNM Mpamba, Bank Transfer, or Card via PayChangu or verified manual reference.</p>
+      </div>
+      <div class="col-md-3">
+        <div class="nb-cat-icon mx-auto mb-2"><i class="bi bi-truck"></i></div>
+        <h3 class="h6 fw-bold">4. Track &amp; Receive</h3>
+        <p class="small text-muted mb-0">Follow every update from supplier order to arrival in Malawi and delivery or collection.</p>
+      </div>
+    </div>
+    <div class="text-center mt-4 d-flex justify-content-center flex-wrap gap-2">
+      <a href="{% url 'store:product_list' %}" class="btn btn-nb-primary px-4">Shop Now</a>
+      {% if store_settings.clean_whatsapp_digits %}
+        <a href="https://wa.me/{{ store_settings.clean_whatsapp_digits }}" target="_blank" rel="noopener" class="btn btn-whatsapp px-4">
+          <i class="bi bi-whatsapp"></i> Ask on WhatsApp
+        </a>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

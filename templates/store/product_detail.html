@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ product.name }} — {{ store_settings.business_name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav aria-label="breadcrumb" class="mb-3 small">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'store:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ product.name|truncatechars:40 }}</li>
+    </ol>
+  </nav>
+
+  <div class="nb-card p-3 p-md-4 mb-4">
+    <div class="row g-4">
+      <!-- Image Gallery -->
+      <div class="col-lg-6">
+        <div class="rounded-4 overflow-hidden bg-light border mb-3" style="aspect-ratio: 4/3;">
+          {% if product.main_image %}
+            <img id="nb-main-product-image" src="{{ product.main_image.url }}" alt="{{ product.name }}" class="w-100 h-100" style="object-fit: cover;">
+          {% else %}
+            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-muted">
+              <i class="bi bi-box-seam display-3"></i>
+              <span>NEWAME Bazaar</span>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if product.main_image or gallery_images %}
+          <div class="d-flex gap-2 flex-wrap">
+            {% if product.main_image %}
+              <img src="{{ product.main_image.url }}" data-full="{{ product.main_image.url }}" class="nb-gallery-thumb active" alt="{{ product.name }}">
+            {% endif %}
+            {% for img in gallery_images %}
+              <img src="{{ img.image.url }}" data-full="{{ img.image.url }}" class="nb-gallery-thumb" alt="{{ img.caption|default:product.name }}">
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Product Details -->
+      <div class="col-lg-6">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <span class="badge bg-light text-dark border">{{ product.category.name }}</span>
+          {% if product.availability == 'in_malawi' %}
+            <span class="badge badge-in-malawi">Available in Malawi</span>
+          {% elif product.availability == 'pre_order' %}
+            <span class="badge badge-pre-order">Pre-order / importing</span>
+          {% else %}
+            <span class="badge badge-out-stock">Out of stock</span>
+          {% endif %}
+          {% if product.has_discount %}
+            <span class="badge bg-danger">Save {{ product.discount_percentage }}%</span>
+          {% endif %}
+        </div>
+
+        <h1 class="h2 fw-bold mb-3">{{ product.name }}</h1>
+
+        <div class="d-flex align-items-baseline gap-3 mb-3">
+          <span class="display-6 fw-bold text-success">MWK {{ product.selling_price|floatformat:0|intcomma }}</span>
+          {% if product.has_discount %}
+            <span class="fs-5 text-muted text-decoration-line-through">MWK {{ product.original_price|floatformat:0|intcomma }}</span>
+          {% endif %}
+        </div>
+
+        <div class="p-3 rounded-3 bg-light border mb-3 small">
+          <div class="mb-1">
+            <strong><i class="bi bi-truck me-1 text-success"></i>Estimated Delivery Period:</strong>
+            {{ product.estimated_delivery_period }}
+          </div>
+          {% if product.availability == 'in_malawi' %}
+            <div>
+              <strong><i class="bi bi-box-seam me-1 text-success"></i>Stock Available:</strong>
+              {{ product.stock_quantity }} unit{{ product.stock_quantity|pluralize }}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if product.is_preorder %}
+          <div class="alert alert-warning border-warning small mb-3">
+            <h2 class="h6 fw-bold mb-1"><i class="bi bi-airplane me-1"></i>Pre-Order / Import Notice</h2>
+            <ul class="mb-1 ps-3">
+              <li>This product is <strong>not currently in Malawi</strong> (imported from overseas).</li>
+              <li>The delivery time ({{ product.estimated_delivery_period }}) is an <strong>estimate</strong>.</li>
+              <li>International shipping and customs clearance can cause delays.</li>
+              <li>Your order must be confirmed before purchase from the supplier.</li>
+            </ul>
+            {% if store_settings.preorder_deposit_enabled and unit_deposit < product.selling_price %}
+              <div class="mt-2 pt-2 border-top border-warning-subtle fw-semibold">
+                Deposit option available at checkout: MWK {{ unit_deposit|floatformat:0|intcomma }} per unit (or pay in full).
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <!-- Add to Cart Form -->
+        {% if product.is_purchasable %}
+          <form action="{% url 'store:cart_add' product.id %}" method="post" class="mb-4">
+            {% csrf_token %}
+            <div class="row g-2 align-items-end">
+              <div class="col-4 col-sm-3">
+                <label for="id_qty" class="form-label small fw-bold">Quantity</label>
+                <input id="id_qty" type="number" name="quantity" value="1" min="1"
+                  {% if product.availability == 'in_malawi' and product.stock_quantity > 0 %}max="{{ product.stock_quantity }}"{% else %}max="99"{% endif %}
+                  class="form-control form-control-lg text-center">
+              </div>
+              <div class="col-8 col-sm-9 d-grid d-sm-flex gap-2">
+                <button type="submit" class="btn btn-nb-primary btn-lg flex-grow-1">
+                  <i class="bi bi-cart-plus"></i> Add to Cart
+                </button>
+                <button type="submit" name="next" value="checkout" class="btn btn-nb-accent btn-lg">
+                  Buy Now
+                </button>
+              </div>
+            </div>
+          </form>
+        {% else %}
+          <div class="alert alert-danger mb-4">This product is currently out of stock.</div>
+        {% endif %}
+
+        <!-- Description -->
+        <div class="mb-4">
+          <h2 class="h6 fw-bold text-uppercase text-muted">Product Description</h2>
+          <div class="text-body">{{ product.description|linebreaks }}</div>
+        </div>
+
+        <!-- WhatsApp & Social Share -->
+        <div class="border-top pt-3">
+          <p class="small fw-bold text-muted mb-2">Ask or Share this Product</p>
+          <div class="d-flex flex-wrap gap-2">
+            {% if ask_whatsapp_url %}
+              <a href="{{ ask_whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">
+                <i class="bi bi-whatsapp"></i> Ask Seller on WhatsApp
+              </a>
+            {% endif %}
+            <a href="{{ share_whatsapp_url }}" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm">
+              <i class="bi bi-whatsapp"></i> Share to WhatsApp
+            </a>
+            <a href="{{ share_facebook_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-facebook"></i> Share to Facebook
+            </a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-url="{{ product_url }}">
+              <i class="bi bi-link-45deg"></i> Copy Link
+            </button>
+            <button id="nb-native-share-btn" type="button" class="btn btn-outline-dark btn-sm d-none"
+              data-title="{{ product.name }}"
+              data-text="Check out {{ product.name }} on NEWAME Bazaar for MWK {{ product.selling_price|floatformat:0 }}"
+              data-url="{{ product_url }}">
+              <i class="bi bi-share"></i> Share
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related Products -->
+  {% if related_products %}
+    <section class="mb-4">
+      <h2 class="h5 fw-bold mb-3">More in {{ product.category.name }}</h2>
+      <div class="row g-3 row-cols-2 row-cols-md-4">
+        {% for product in related_products %}
+          <div class="col">{% include "store/includes/product_card.html" %}</div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

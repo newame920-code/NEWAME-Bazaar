@@ -1,0 +1,160 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load humanize %}
+
+{% block title %}Order {{ order.order_number }} — NEWAME Bazaar Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Order {{ order.order_number }}</h1>
+    <p class="small text-muted mb-0">Placed {{ order.created_at|date:"d M Y, H:i" }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'dashboard:order_list' %}" class="btn btn-outline-secondary btn-sm">Back to Orders</a>
+    {% if order.status != 'cancelled' %}
+      <form action="{% url 'dashboard:order_cancel' order.order_number %}" method="post" onsubmit="return confirm('Cancel this order?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel Order</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <!-- Customer & Items -->
+    <div class="nb-card p-4 mb-4">
+      <div class="row g-3 mb-3 small">
+        <div class="col-md-6">
+          <strong>Customer:</strong> {{ order.full_name }}<br>
+          <strong>Phone:</strong> {{ order.phone_number }}<br>
+          {% if order.email %}<strong>Email:</strong> {{ order.email }}<br>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <strong>Fulfillment:</strong> {{ order.get_fulfillment_method_display }}<br>
+          <strong>Location:</strong> {{ order.delivery_location }}<br>
+          {% if order.order_notes %}<strong>Notes:</strong> {{ order.order_notes }}{% endif %}
+        </div>
+      </div>
+
+      <table class="table table-sm align-middle">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Availability</th>
+            <th>Qty</th>
+            <th class="text-end">Line Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+              <td>{{ item.product_name }}</td>
+              <td class="small">{{ item.availability_snapshot }}</td>
+              <td>{{ item.quantity }}</td>
+              <td class="text-end fw-semibold">MWK {{ item.line_total|floatformat:0|intcomma }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Payment Transactions & Manual Verification -->
+    <div class="nb-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Payment Transactions &amp; References</h2>
+      {% if order.payments.all %}
+        {% for tx in order.payments.all %}
+          <div class="border rounded-3 p-3 mb-2 {% if tx.is_verified %}bg-success-subtle{% elif tx.status == 'pending_verification' %}bg-warning-subtle{% else %}bg-light{% endif %}">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div class="small">
+                <div class="fw-bold">{{ tx.tx_ref }} &bull; {{ tx.get_gateway_display }} ({{ tx.get_payment_method_display }})</div>
+                <div>Amount: <strong>MWK {{ tx.amount|floatformat:0|intcomma }}</strong> &bull; Status: <strong>{{ tx.get_status_display }}</strong></div>
+                {% if tx.gateway_reference %}<div>Gateway Ref: <code>{{ tx.gateway_reference }}</code></div>{% endif %}
+                {% if tx.manual_reference %}<div>Customer Manual Ref: <code>{{ tx.manual_reference }}</code></div>{% endif %}
+                {% if tx.receipt_file %}
+                  <div class="mt-1">
+                    <a href="{{ tx.receipt_file.url }}" target="_blank" class="btn btn-outline-dark btn-sm">View Uploaded Receipt</a>
+                  </div>
+                {% endif %}
+              </div>
+              <div class="d-flex gap-2">
+                {% if tx.gateway == 'manual' and not tx.is_verified and tx.status == 'pending_verification' %}
+                  <form action="{% url 'dashboard:confirm_manual_payment' tx.id %}" method="post" onsubmit="return confirm('Confirm you have actually received MWK {{ tx.amount }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success btn-sm">Confirm Payment Received</button>
+                  </form>
+                  <form action="{% url 'dashboard:reject_manual_payment' tx.id %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Mark Unconfirmed</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="small text-muted mb-0">No payment attempts recorded yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Order History -->
+    <div class="nb-card p-4">
+      <h2 class="h5 fw-bold mb-3">Order History</h2>
+      <div class="nb-timeline">
+        {% for entry in order.history.all %}
+          <div class="nb-timeline-item">
+            <div class="fw-bold">{{ entry.get_status_display }}</div>
+            <div class="small text-muted">
+              {{ entry.created_at|date:"d M Y, H:i" }}
+              {% if entry.updated_by %} &bull; by {{ entry.updated_by.username }}{% endif %}
+            </div>
+            {% if entry.note %}<div class="small">{{ entry.note }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <!-- Totals & Delivery Fee -->
+    <div class="nb-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Totals &amp; Delivery Fee</h2>
+      <div class="small mb-3">
+        <div class="d-flex justify-content-between"><span>Subtotal:</span><span>MWK {{ order.subtotal|floatformat:0|intcomma }}</span></div>
+        <div class="d-flex justify-content-between"><span>Delivery Fee:</span><span>MWK {{ order.delivery_fee|floatformat:0|intcomma }}</span></div>
+        <div class="d-flex justify-content-between fw-bold border-top mt-2 pt-2"><span>Total:</span><span>MWK {{ order.total_amount|floatformat:0|intcomma }}</span></div>
+        <div class="d-flex justify-content-between text-success fw-bold"><span>Verified Paid:</span><span>MWK {{ order.amount_paid|floatformat:0|intcomma }}</span></div>
+        <div class="d-flex justify-content-between text-muted"><span>Remaining:</span><span>MWK {{ order.remaining_balance|floatformat:0|intcomma }}</span></div>
+      </div>
+
+      <form action="{% url 'dashboard:order_update_delivery_fee' order.order_number %}" method="post" class="border-top pt-3">
+        {% csrf_token %}
+        <label class="form-label small fw-bold">Set / Confirm Delivery Fee (MWK)</label>
+        {{ delivery_form.delivery_fee }}
+        <div class="form-check my-2">
+          {{ delivery_form.delivery_fee_confirmed }}
+          <label class="form-check-label small">Fee confirmed with customer</label>
+        </div>
+        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Update Delivery Fee</button>
+      </form>
+    </div>
+
+    <!-- Update Order Status -->
+    <div class="nb-card p-4">
+      <h2 class="h5 fw-bold mb-3">Update Order Status</h2>
+      <form action="{% url 'dashboard:order_update_status' order.order_number %}" method="post">
+        {% csrf_token %}
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">New Status</label>
+          {{ status_form.status }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Note</label>
+          {{ status_form.note }}
+        </div>
+        <button type="submit" class="btn btn-nb-primary w-100">Save Status</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
